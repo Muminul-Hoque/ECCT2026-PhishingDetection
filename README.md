@@ -1,80 +1,121 @@
-# ECCT 2026 — Phishing Email Detection Pipeline
-# GPU Server Edition (RTX A6000)
+# ECCT 2026: Phishing Email Detection with Explainable AI
 
-## Server Execution Guide (Conda + nohup)
+[![Python 3.10](https://img.shields.io/badge/Python-3.10-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-### 1. Create the Environment
-We highly recommend using Conda to isolate your packages. Run these commands on your server:
+> **Official Implementation** of the paper:  
+> *"A Comparative Analysis of Traditional and Ensemble Machine Learning Models for Phishing Email Detection with Explainable AI"*  
+> Accepted at **ECCT 2026**.
+
+## 📌 Overview
+
+This repository provides the complete benchmarking framework for evaluating classical and ensemble machine learning algorithms in detecting phishing emails. We introduce a unified, large-scale dataset of **290,404 labeled emails** and integrate Explainable AI (XAI) techniques (SHAP and LIME) to ensure model transparency and interpretability. 
+
+Unlike deep learning approaches that rely on expensive GPUs, our ensemble methods are optimized for **real-world, low-resource CPU deployment** while achieving robust discriminative performance across diverse phishing campaigns.
+
+### Key Contributions
+*   **Large-Scale Unified Dataset:** Aggregated from 12 public corpora (Enron, TREC, Nazario, etc.).
+*   **Hybrid Feature Engineering:** Combines 2,000 TF-IDF semantic features with targeted behavioral indicators.
+*   **Comprehensive Benchmarking:** Evaluates Logistic Regression, Decision Trees, Random Forests, AdaBoost, Bagging, XGBoost, Voting, and Stacking classifiers.
+*   **Explainable AI (XAI):** Global feature attribution via **SHAP** and local instance explanation via **LIME**.
+
+---
+
+## 📊 Results
+
+Our Stacking Ensemble achieves the best overall performance, demonstrating high discriminative ability across a highly heterogeneous dataset.
+
+| Model | ROC-AUC | Accuracy | F1-Score | Precision | Recall |
+|:---|:---:|:---:|:---:|:---:|:---:|
+| **Stacking (Ours)** | **0.946** | **0.842** | **0.840** | **0.870** | **0.842** |
+| Bagging | 0.944 | 0.840 | 0.838 | 0.867 | 0.840 |
+| Voting | 0.943 | 0.840 | 0.837 | 0.870 | 0.840 |
+| Logistic Regression | 0.931 | 0.832 | 0.829 | 0.859 | 0.832 |
+
+---
+
+## ⚙️ Installation & Requirements
+
+We recommend using an isolated Conda environment to run the pipeline.
 
 ```bash
-# Create a new environment named ecct_env with Python 3.10
-conda create -n ecct_env python=3.10 -y
+# Clone the repository
+git clone https://github.com/Muminul-Hoque/ECCT2026-PhishingDetection.git
+cd ECCT2026-PhishingDetection
 
-# Activate the environment
+# Create and activate a conda environment
+conda create -n ecct_env python=3.10 -y
 conda activate ecct_env
 
-# Install the required packages
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Run the Pipeline in the Background (`nohup`)
-Because the pipeline takes an hour or more to train and evaluate everything, you should run it in the background using `nohup`. This ensures it keeps running even if your SSH connection drops.
+---
 
-We have provided a bash script (`run_pipeline.sh`) that runs all three steps sequentially.
+## 🚀 Usage
 
+The repository is structured sequentially. You can run the entire pipeline automatically or execute individual stages.
+
+### Option A: Run Full Pipeline
+Use the provided shell script to run data loading, training, and explainability extraction sequentially.
 ```bash
-# Make the script executable
 chmod +x run_pipeline.sh
-
-# Run it in the background with nohup
 nohup ./run_pipeline.sh > pipeline_output.log 2>&1 &
 ```
 
-### 3. Monitor your Progress
-To see what the pipeline is currently doing without stopping it, you can view the live log file:
+### Option B: Step-by-Step Execution
 
+**1. Data Loading & Preprocessing**  
+Parses the 12 corpora, extracts behavioral/semantic features, and splits the data.
 ```bash
-# Watch the log update in real-time (press Ctrl+C to stop watching)
-tail -f pipeline_output.log
+python 01_load_data.py
 ```
 
-If you want to verify that the process is still running in the background, you can use:
+**2. Model Training & Evaluation**  
+Trains 8 standalone and ensemble models, performs 10-fold Cross-Validation, and executes McNemar's significance tests.
 ```bash
-# View active Python processes
-ps aux | grep python
-# Or monitor GPU usage
-watch -n 1 nvidia-smi
+python 02_train_evaluate.py
 ```
 
-## What's Fixed vs Original Colab Code
-
-| Issue | Original | Fixed |
-|-------|----------|-------|
-| Features used | Only 5 of 10 behavioral features | All 10 features |
-| Stacking CV | Pretrained base models (data leakage) | Full retrain each fold |
-| Statistical tests | None | McNemar's test for model pairs |
-| Ablation study | None | TF-IDF only / Behavioral only / Combined |
-| Platform | Google Colab | Local GPU server |
-| XGBoost GPU | CPU only | `device="cuda"` (RTX A6000) |
-
-## Output Files (in `outputs/`)
-
-- `model_results.csv` — All 8 model metrics
-- `stacking_cv_results.csv` — 10-fold CV results
-- `significance_tests.csv` — McNemar's test p-values  
-- `ablation_results.csv` — Feature ablation results
-- `best_params.csv` — Tuned hyperparameters
-- `shap_summary.png/pdf` — SHAP feature importance
-- `lime_instance_*.png` — LIME explanations
-- `model_comparison.png` — Performance bar chart
-- `models/` — Saved model pickle files
-
-## Dataset Location
-
-Uses datasets from:
-```
-../Benchmarking different type of phishing email detection ml model with xai/Main Dataset/
+**3. Explainability (XAI)**  
+Generates SHAP summary plots and LIME visual explanations for model decisions.
+```bash
+python 03_explainability.py
 ```
 
-12 CSV files: Assassin, CEAS_08, Enron, Ling, Nazario, Nigerian_Fraud, 
-Phishing_validation_emails, phishing_email, spamResults, TREC-05/06/07
+---
+
+## 📁 Repository Structure
+
+```
+├── 01_load_data.py          # Data aggregation and feature engineering pipeline
+├── 02_train_evaluate.py     # Model training, hyperparameter tuning, and CV
+├── 03_explainability.py     # SHAP and LIME interpretability generation
+├── config.py                # Hyperparameters and pipeline configurations
+├── download_datasets.py     # Script to fetch public corpora
+├── requirements.txt         # Python dependencies
+├── run_pipeline.sh          # Automated execution script
+└── outputs/                 # Auto-generated directory for figures and metrics
+    ├── shap_summary.png     # Global feature importance
+    ├── lime_instance_*.png  # Local decision explanations
+    └── *.csv                # Evaluation metrics and ablation results
+```
+
+---
+
+## 📖 Citation
+
+If you find this code or dataset useful in your research, please cite our paper:
+
+```bibtex
+@inproceedings{hoque2026phishing,
+  title={A Comparative Analysis of Traditional and Ensemble Machine Learning Models for Phishing Email Detection with Explainable AI},
+  author={Hoque, Muhammed Muminul and others},
+  booktitle={Proceedings of the European Conference on Communication Technologies (ECCT)},
+  year={2026}
+}
+```
+
+## 📜 License
+This project is licensed under the MIT License. See the `LICENSE` file for details.
