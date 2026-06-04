@@ -1,6 +1,5 @@
 __pycache__/
-*.pkl
 *.npz
-outputs/models/
 outputs/models/Stacking.pkl
 outputs/models/Voting.pkl
+outputs/predictions.pkl
