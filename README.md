@@ -90,6 +90,8 @@ python src/03_explainability.py
 ---
 
 ## 📁 Repository Structure
+
+```
 ECCT2026-PhishingDetection/
 ├── src/
 │   ├── 01_load_data.py          # Data aggregation and feature engineering
@@ -123,6 +125,8 @@ ECCT2026-PhishingDetection/
 ├── requirements.txt
 ├── run_pipeline.sh
 └── README.md
+```
+
 > ⚠️ Large files (Stacking.pkl, Voting.pkl, X_train.npz, X_test.npz) are hosted on [Google Drive](https://drive.google.com/drive/folders/1BZIAJ80fLs2d-Vr2SoDTPGzEHXtqq7RJ?usp=sharing) due to GitHub size limits.
 
 ---
